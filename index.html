@@ -561,7 +561,7 @@ wait; tail -2 drill.txt; grep -c 'no answer' drill.txt</pre>
       var g=el('g',{opacity:0},svg),col=k===0?'var(--rose)':'var(--ok)';
       el('line',{x1:X(e[0]),x2:X(e[0]),y1:T-6,y2:H-B,stroke:col,'stroke-width':1.6,'stroke-dasharray':'4 3'},g);
       var lab=(k===0?'withdrawn':'restored')+(narrow?'':' '+e[0].toFixed(1)+' s');
-      txt(g,X(e[0])+(k===0?4:-4),T-12,(k===0?'▼ ':'')+lab+(k===1?' ▲':''),{'class':'ev-label',fill:col,'text-anchor':k===0?'start':'end'});
+      txt(g,X(e[0])+(k===0?-4:4),T-12,(k===0?lab+' ▼':'▲ '+lab),{'class':'ev-label',fill:col,'text-anchor':k===0?'end':'start'});
       evg.push({t:e[0],g:g});
     });
     /* line */
@@ -676,18 +676,18 @@ wait; tail -2 drill.txt; grep -c 'no answer' drill.txt</pre>
     h:{W:960,H:440,nw:150,nh:50,
       zones:[{x:16,y:16,w:388,h:364,label:'site-a mesh'},{x:556,y:16,w:388,h:364,label:'site-b mesh'}],
       n:{mA:[210,62],cA:[96,210],a1:[310,130],a2:[310,290],b1:[650,130],b2:[650,290],hB:[856,210],mB:[750,62],w:[480,408]},
-      la:[480,118],lb:[480,278]},
-    v:{W:360,H:860,nw:144,nh:48,
-      zones:[{x:8,y:8,w:344,h:318,label:'site-a mesh'},{x:8,y:488,w:344,h:364,label:'site-b mesh'}],
-      n:{mA:[180,58],cA:[180,150],a1:[92,270],a2:[268,270],b1:[92,546],b2:[268,546],hB:[180,680],mB:[180,800],w:[180,408]},
-      la:[60,400],lb:[300,400]}
+      la:[480,118],lb:[480,278],ta:'middle',tb:'middle',badgeA:[480,100],badgeBoth:[480,212]},
+    v:{W:360,H:870,nw:130,nh:48,zl:'middle',
+      zones:[{x:8,y:8,w:344,h:332,label:'site-a mesh'},{x:8,y:510,w:344,h:352,label:'site-b mesh'}],
+      n:{mA:[180,70],cA:[180,165],a1:[78,280],a2:[282,280],b1:[78,560],b2:[282,560],hB:[180,690],mB:[180,800],w:[180,445]},
+      la:[88,362],lb:[272,362],ta:'start',tb:'end',badgeA:[180,496],badgeBoth:[180,496]}
   };
   var NODES={mA:['site-a management','own control plane'],cA:['clients','HA route, one gateway'],a1:['gw-a1','heal every 10 s'],a2:['gw-a2','heal every 10 s'],
     b1:['gw-b1','allowlist by name'],b2:['gw-b2','allowlist by name'],hB:['allowed hosts','listed by name'],mB:['site-b management','own control plane'],w:['estate-link-watch','cron, alert per change']};
   var topo={state:'normal',views:[]};
   function buildTopo(kind){
     var Lo=LAYOUT[kind],svg=el('svg',{viewBox:'0 0 '+Lo.W+' '+Lo.H,'class':kind,role:'img','aria-label':'Two meshes joined by link A (gw-a1 to gw-b1) and link B (gw-a2 to gw-b2), with one HA route on each side and a watch on both links.'});
-    Lo.zones.forEach(function(z){el('rect',{'class':'zone',x:z.x,y:z.y,width:z.w,height:z.h,rx:18},svg);txt(svg,z.x+14,z.y+z.h-12,z.label,{'class':'zlabel'});});
+    Lo.zones.forEach(function(z){el('rect',{'class':'zone',x:z.x,y:z.y,width:z.w,height:z.h,rx:18},svg);var e=Lo.zl==='middle';txt(svg,e?z.x+z.w/2:z.x+14,z.y+z.h-12,z.label,{'class':'zlabel','text-anchor':e?'middle':'start'});});
     var N=Lo.n,P=function(k){return N[k];};
     var V={svg:svg,kind:kind};
     function wire(pts,cls){var d='M'+pts.map(function(p){return p[0]+','+p[1];}).join('L');return el('path',{d:d,'class':'wire '+cls},svg);}
@@ -697,10 +697,17 @@ wait; tail -2 drill.txt; grep -c 'no answer' drill.txt</pre>
     el('path',{d:'M'+P('w')[0]+','+P('w')[1]+'L'+P('b1')[0]+','+P('b1')[1],'class':'watch'},svg);
     el('path',{d:'M'+P('w')[0]+','+P('w')[1]+'L'+P('b2')[0]+','+P('b2')[1],'class':'watch'},svg);
     V.mgmt=[el('path',{d:'M'+P('mA')[0]+','+P('mA')[1]+'L'+P('cA')[0]+','+P('cA')[1],stroke:'var(--hair)','stroke-width':1.2,fill:'none'},svg)];
-    txt(svg,Lo.la[0],Lo.la[1],'link A · udp 51830',{'class':'lbl',fill:'var(--a)','text-anchor':'middle'});
-    txt(svg,Lo.lb[0],Lo.lb[1],'link B · udp 51831',{'class':'lbl',fill:'var(--b)','text-anchor':'middle'});
-    if(kind==='h'){txt(svg,Lo.la[0],Lo.la[1]+30,'192.0.2.0/30',{'class':'sub','text-anchor':'middle'});txt(svg,Lo.lb[0],Lo.lb[1]+30,'192.0.2.4/30',{'class':'sub','text-anchor':'middle'});}
-    else{txt(svg,Lo.la[0],Lo.la[1]+14,'192.0.2.0/30',{'class':'sub','text-anchor':'middle'});txt(svg,Lo.lb[0],Lo.lb[1]+14,'192.0.2.4/30',{'class':'sub','text-anchor':'middle'});}
+    if(kind==='h'){
+      txt(svg,Lo.la[0],Lo.la[1],'link A · udp 51830',{'class':'lbl',fill:'var(--a)','text-anchor':'middle'});
+      txt(svg,Lo.lb[0],Lo.lb[1],'link B · udp 51831',{'class':'lbl',fill:'var(--b)','text-anchor':'middle'});
+      txt(svg,Lo.la[0],Lo.la[1]+30,'192.0.2.0/30',{'class':'sub','text-anchor':'middle'});txt(svg,Lo.lb[0],Lo.lb[1]+30,'192.0.2.4/30',{'class':'sub','text-anchor':'middle'});
+    }else{
+      [['link A','udp 51830','192.0.2.0/30',Lo.la,Lo.ta,'var(--a)'],['link B','udp 51831','192.0.2.4/30',Lo.lb,Lo.tb,'var(--b)']].forEach(function(r){
+        txt(svg,r[3][0],r[3][1],r[0],{'class':'lbl',fill:r[5],'text-anchor':r[4],'font-weight':700});
+        txt(svg,r[3][0],r[3][1]+14,r[1],{'class':'sub','text-anchor':r[4]});
+        txt(svg,r[3][0],r[3][1]+28,r[2],{'class':'sub','text-anchor':r[4]});
+      });
+    }
     V.pk=el('g',{},svg);
     V.badge=el('g',{opacity:0},svg);
     Object.keys(N).forEach(function(k){
@@ -717,7 +724,7 @@ wait; tail -2 drill.txt; grep -c 'no answer' drill.txt</pre>
     var seg=function(a,b){return Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);};
     V.cutA=seg('cA','a1');
     V.dots=[];for(var i=0;i<14;i++){V.dots.push(el('circle',{r:i%2?3.2:4.2,'class':'pk',fill:i%2?'var(--b)':'var(--a)'},V.pk));}
-    V.badgeText=txt(V.badge,0,0,'',{'class':'lbl','text-anchor':'middle',fill:'var(--rose)','font-weight':700});
+    V.badgeText=txt(V.badge,0,0,'',{'class':'lbl','text-anchor':'middle',fill:'var(--rose)','font-weight':700,stroke:'var(--bg2)','stroke-width':5,'paint-order':'stroke','stroke-linejoin':'round'});
     return V;
   }
   var CAP={
@@ -742,10 +749,10 @@ wait; tail -2 drill.txt; grep -c 'no answer' drill.txt</pre>
       cl(V.linkA,'dim',useB);cl(V.linkA,'dead',(s==='kill'&&!healed)||s==='down');
       cl(V.linkB,'dead',s==='down');cl(V.linkB,'standby',!useB&&s!=='down');
       cl(V.wB1,'dim',useB||s==='down');cl(V.wB2,'dim',!useB);
-      var bt='',bx=0,by=0,la=LAYOUT[V.kind].la,lb=LAYOUT[V.kind].lb,off=V.kind==='h'?-14:-14;
-      if(s==='withdraw'){bt='route withdrawn';bx=la[0];by=la[1]+off;}
-      if(s==='kill'){bt=healed?'healed':'tunnel dead, healing';bx=la[0];by=la[1]+off;}
-      if(s==='down'){bt='fail closed';bx=(la[0]+lb[0])/2;by=V.kind==='h'?(la[1]+lb[1])/2+6:la[1]-40;}
+      var bt='',Lo=LAYOUT[V.kind],bp=s==='down'?Lo.badgeBoth:Lo.badgeA,bx=bp[0],by=bp[1];
+      if(s==='withdraw')bt='link A route withdrawn';
+      if(s==='kill')bt=healed?'link A healed':'tunnel A dead, healing';
+      if(s==='down')bt='both links down: fail closed';
       V.badgeText.textContent=bt;V.badgeText.setAttribute('x',bx);V.badgeText.setAttribute('y',by);
       V.badgeText.setAttribute('fill',healed?'var(--ok)':'var(--rose)');
       V.badge.setAttribute('opacity',bt?1:0);
