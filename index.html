@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>skmesh · Your own mesh, your own control plane 🕸️</title>
+  <meta name="description" content="skmesh is the skstacks service for a self-hosted NetBird and WireGuard mesh with your own control plane. HA estate links join two separate meshes through two self-healing WireGuard bridges behind one NetBird HA route: 600 of 600 pings delivered on failover, 0 lost.">
+  <link rel="canonical" href="https://skmesh.skworld.io/">
+  <meta name="theme-color" content="#060a12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f8fc" media="(prefers-color-scheme: light)">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="skmesh · SKWorld">
+  <meta property="og:title" content="skmesh · Two estates, two bridges, zero dropped pings">
+  <meta property="og:description" content="Your own NetBird control plane, and HA estate links: two separate meshes joined by two self-healing WireGuard bridges behind one HA route. Live link pulled: 600 of 600 pings delivered, 0 lost.">
+  <meta property="og:url" content="https://skmesh.skworld.io/">
+  <meta property="og:image" content="https://skmesh.skworld.io/og.png">
+  <meta property="og:image:secure_url" content="https://skmesh.skworld.io/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="skmesh HA estate links: two meshes, two WireGuard bridges, 600 of 600 pings delivered on failover">
+  <meta property="og:locale" content="en_US">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@smilinTux">
+  <meta name="twitter:creator" content="@smilinTux">
+  <meta name="twitter:title" content="skmesh · Two estates, two bridges, zero dropped pings">
+  <meta name="twitter:description" content="A self-hosted NetBird and WireGuard mesh with your own control plane. HA estate links: live link pulled, 600 of 600 pings delivered, 0 lost.">
+  <meta name="twitter:image" content="https://skmesh.skworld.io/og.png">
+  <meta name="twitter:image:alt" content="skmesh HA estate links: two meshes, two bridges, zero dropped pings">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕸️</text></svg>">
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://skworld.io/#org",
+        "name": "smilinTux",
+        "url": "https://skworld.io",
+        "sameAs": ["https://github.com/smilinTux"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://skmesh.skworld.io/#website",
+        "url": "https://skmesh.skworld.io/",
+        "name": "skmesh",
+        "description": "A self-hosted NetBird and WireGuard mesh as an skstacks service, with the HA estate links pattern.",
+        "publisher": {"@id": "https://skworld.io/#org"}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://skmesh.skworld.io/#app",
+        "name": "skmesh",
+        "description": "An skstacks role that runs a self-hosted NetBird mesh (management, signal, relay, dashboard, Postgres, optional coturn) behind Traefik, with SSO or an embedded IdP. Its HA estate links pattern joins two separate meshes through two self-healing WireGuard bridges behind one NetBird HA route.",
+        "url": "https://skmesh.skworld.io/",
+        "applicationCategory": "NetworkApplication",
+        "operatingSystem": "Linux",
+        "codeRepository": "https://github.com/smilinTux/skstacks",
+        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+        "isPartOf": {"@id": "https://skworld.io/#org"},
+        "publisher": {"@id": "https://skworld.io/#org"}
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root{
+      --bg:#060a12;--bg2:#0b1220;--ink:#e7eef8;--muted:rgba(231,238,248,.70);--faint:rgba(231,238,248,.45);
+      --a:#2dd4bf;--b:#a78bfa;--rose:#fb7185;--warn:#fbbf24;--ok:#34d399;
+      --panel:rgba(45,212,191,.05);--panel2:rgba(255,255,255,.025);--line:rgba(45,212,191,.28);--hair:rgba(255,255,255,.08);
+      --grid:rgba(255,255,255,.07);--shade:rgba(251,113,133,.08);--nav:rgba(6,10,18,.86);
+      --hero1:rgba(45,212,191,.16);--hero2:rgba(167,139,250,.16);--node:#0e1728;--code:#0a1120;
+      color-scheme:dark;
+    }
+    @media (prefers-color-scheme: light){
+      :root:not([data-theme="dark"]){
+        --bg:#f5f8fc;--bg2:#ffffff;--ink:#0d1726;--muted:#425066;--faint:#6b778a;
+        --a:#0f9f8f;--b:#7c3aed;--rose:#e11d48;--warn:#b45309;--ok:#059669;
+        --panel:rgba(15,159,143,.06);--panel2:rgba(13,23,38,.03);--line:rgba(15,159,143,.35);--hair:rgba(13,23,38,.10);
+        --grid:rgba(13,23,38,.08);--shade:rgba(225,29,72,.07);--nav:rgba(245,248,252,.9);
+        --hero1:rgba(15,159,143,.14);--hero2:rgba(124,58,237,.12);--node:#ffffff;--code:#0d1726;
+        color-scheme:light;
+      }
+    }
+    :root[data-theme="light"]{
+      --bg:#f5f8fc;--bg2:#ffffff;--ink:#0d1726;--muted:#425066;--faint:#6b778a;
+      --a:#0f9f8f;--b:#7c3aed;--rose:#e11d48;--warn:#b45309;--ok:#059669;
+      --panel:rgba(15,159,143,.06);--panel2:rgba(13,23,38,.03);--line:rgba(15,159,143,.35);--hair:rgba(13,23,38,.10);
+      --grid:rgba(13,23,38,.08);--shade:rgba(225,29,72,.07);--nav:rgba(245,248,252,.9);
+      --hero1:rgba(15,159,143,.14);--hero2:rgba(124,58,237,.12);--node:#ffffff;--code:#0d1726;
+      color-scheme:light;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+    @media(min-width:700px){.wrap{padding:0 1.6rem}}
+    .mono{font-family:'JetBrains Mono',monospace}
+    a{color:var(--a);text-decoration:none}
+    a:hover{text-decoration:underline}
+    code{font-family:'JetBrains Mono',monospace;font-size:.88em;color:var(--b);background:var(--panel2);border:1px solid var(--hair);border-radius:6px;padding:.05rem .35rem;word-break:break-word}
+
+    nav{position:sticky;top:0;z-index:20;background:var(--nav);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--hair)}
+    nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-height:56px}
+    .logo{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--ink);font-size:1.05rem}
+    .logo span{color:var(--a)}
+    .nav-links{display:flex;gap:1.1rem;font-size:.86rem;align-items:center}
+    .nav-links a{color:var(--muted)}
+    .nav-links a:hover{color:var(--a);text-decoration:none}
+    .theme-btn{border:1px solid var(--hair);background:var(--panel2);color:var(--ink);border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:1rem;flex:none}
+    @media(max-width:820px){.nav-links .opt{display:none}}
+
+    header.hero{position:relative;overflow:hidden;padding:4.5rem 0 3.2rem;text-align:center}
+    header.hero::before{content:"";position:absolute;inset:-20% -10% auto -10%;height:120%;background:radial-gradient(40% 50% at 25% 30%,var(--hero1),transparent 70%),radial-gradient(40% 50% at 75% 35%,var(--hero2),transparent 70%);pointer-events:none}
+    .hero .wrap{position:relative}
+    .eyebrow{font-family:'JetBrains Mono',monospace;color:var(--a);letter-spacing:.18em;font-size:.78rem;text-transform:uppercase}
+    h1{font-size:clamp(2.3rem,6.4vw,4.4rem);line-height:1.05;font-weight:900;letter-spacing:-.02em;margin:.9rem auto .2rem;max-width:900px}
+    h1 .grad{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .kicker{font-size:clamp(1.15rem,2.6vw,1.6rem);font-weight:700;margin-top:1rem}
+    .kicker b{color:var(--a)}
+    .lede{color:var(--muted);font-size:1.08rem;max-width:720px;margin:1.1rem auto 0}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:2.2rem auto 0;max-width:900px}
+    @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{border:1px solid var(--hair);background:var(--panel2);border-radius:16px;padding:1rem .8rem}
+    .stat .v{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:clamp(1.5rem,3.6vw,2.1rem);color:var(--a);line-height:1.1}
+    .stat .v.b{color:var(--b)}
+    .stat .l{font-size:.82rem;color:var(--muted);margin-top:.35rem}
+    .cta{display:flex;gap:.7rem;flex-wrap:wrap;justify-content:center;margin-top:1.8rem}
+    .btn{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:.7rem 1.2rem;font-family:'JetBrains Mono',monospace;font-size:.88rem;color:var(--a);background:var(--panel);transition:transform .15s,border-color .2s;cursor:pointer}
+    .btn:hover{border-color:var(--a);text-decoration:none;transform:translateY(-1px)}
+    .btn.solid{background:linear-gradient(90deg,var(--a),var(--b));color:#fff;border-color:transparent;font-weight:700}
+    .btn.alt{color:var(--b);border-color:color-mix(in srgb,var(--b) 40%,transparent)}
+
+    section{padding:3.4rem 0;border-top:1px solid var(--hair)}
+    h2{font-size:clamp(1.6rem,3.6vw,2.3rem);font-weight:800;letter-spacing:-.01em;line-height:1.15;margin-bottom:.8rem}
+    h2 .n{font-family:'JetBrains Mono',monospace;color:var(--a);font-size:.55em;vertical-align:middle;margin-right:.5rem;letter-spacing:.1em}
+    p{color:var(--muted);margin-bottom:.9rem}
+    p strong,li strong{color:var(--ink)}
+    .lead{font-size:1.06rem;max-width:780px}
+
+    /* failover chart */
+    .chart-card{border:1px solid var(--hair);background:var(--bg2);border-radius:18px;padding:1rem 1rem .6rem;margin-top:1.2rem}
+    .chart-head{display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem;flex-wrap:wrap;margin-bottom:.2rem}
+    .chart-title{font-weight:700;font-size:1rem}
+    .chart-title .dot{display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.45rem;vertical-align:middle}
+    .counter{font-family:'JetBrains Mono',monospace;font-size:.88rem;color:var(--muted)}
+    .counter b{color:var(--ink);font-size:1.05rem}
+    .counter .zero{color:var(--ok)}
+    .fo{width:100%;position:relative}
+    .fo svg{display:block;width:100%;overflow:visible}
+    .fo text{font-family:'JetBrains Mono',monospace;fill:var(--faint);font-size:11px}
+    .fo .ev-label{font-size:11px;font-weight:700}
+    .fo .tip-bg{fill:var(--bg2);stroke:var(--hair)}
+    .fo .tip{fill:var(--ink);font-size:11px}
+    .controls{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+    .clock{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:.88rem}
+    .legend{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:.8rem}
+    .legend i{display:inline-block;width:1.2rem;height:.6rem;border-radius:3px;margin-right:.4rem;vertical-align:middle}
+    .big-result{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:1.4rem;padding:1.4rem;border-radius:18px;border:1px solid var(--line);background:linear-gradient(135deg,var(--panel),transparent);text-align:center}
+    @media(max-width:700px){.big-result{grid-template-columns:1fr}}
+    .big-result .num{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:clamp(2rem,6vw,3.2rem);color:var(--a);line-height:1}
+    .big-result .num.ok{color:var(--ok)}
+    .big-result .cap{color:var(--muted);font-size:.92rem;max-width:360px;margin:.6rem auto 0}
+
+    /* heal */
+    .heal{margin-top:1.2rem;display:grid;gap:1rem}
+    .hrow{border:1px solid var(--hair);background:var(--bg2);border-radius:16px;padding:1rem 1.1rem}
+    .hrow .top{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;font-size:.92rem}
+    .hrow .top b{color:var(--ink)}
+    .hrow .t{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.4rem}
+    .bar{height:16px;border-radius:999px;background:var(--panel2);border:1px solid var(--hair);margin-top:.7rem;overflow:hidden}
+    .bar > div{height:100%;width:0;border-radius:999px;transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+    .bar .slow{background:linear-gradient(90deg,var(--rose),var(--warn))}
+    .bar .fast{background:linear-gradient(90deg,var(--a),var(--ok));min-width:0}
+    .hrow .lost{font-family:'JetBrains Mono',monospace;font-size:.84rem;color:var(--muted);margin-top:.5rem}
+
+    /* topology */
+    .topo-card{border:1px solid var(--hair);background:var(--bg2);border-radius:18px;padding:1rem;margin-top:1.2rem}
+    .topo svg{display:block;width:100%;height:auto}
+    .topo .h{display:block}.topo .v{display:none}
+    @media(max-width:700px){.topo .h{display:none}.topo .v{display:block;max-width:420px;margin:0 auto}}
+    .topo text{font-family:'Inter',sans-serif;fill:var(--ink)}
+    .topo .sub{fill:var(--faint);font-size:10.5px;font-family:'JetBrains Mono',monospace}
+    .topo .box{fill:var(--node);stroke:var(--hair);stroke-width:1.2}
+    .topo .zone{fill:var(--panel2);stroke:var(--hair);stroke-dasharray:5 5}
+    .topo .zlabel{font-family:'JetBrains Mono',monospace;font-size:11px;fill:var(--faint);letter-spacing:.12em;text-transform:uppercase}
+    .topo .wire{fill:none;stroke-width:2.4;transition:stroke .3s,opacity .3s}
+    .topo .wa{stroke:var(--a)}.topo .wb{stroke:var(--b)}
+    .topo .dim{opacity:.22}
+    .topo .dead{stroke:var(--rose)!important;stroke-dasharray:6 6;opacity:.8}
+    .topo .standby{stroke-dasharray:4 6;opacity:.55}
+    .topo .watch{fill:none;stroke:var(--warn);stroke-width:1.4;stroke-dasharray:3 5;animation:dash 1.2s linear infinite}
+    @keyframes dash{to{stroke-dashoffset:-16}}
+    .topo .pk{transition:opacity .2s}
+    .topo .lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px}
+    .states{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+    .states button{font-family:'JetBrains Mono',monospace;font-size:.82rem;border:1px solid var(--hair);background:var(--panel2);color:var(--muted);border-radius:999px;padding:.45rem .9rem;cursor:pointer}
+    .states button[aria-pressed="true"]{border-color:var(--a);color:var(--a);background:var(--panel)}
+    .caption{margin-top:.8rem;min-height:3.2em;color:var(--muted);font-size:.95rem}
+    .caption b{color:var(--ink)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.2rem}
+    .card{border:1px solid var(--hair);border-radius:16px;padding:1.2rem;background:var(--panel2);transition:border-color .2s,transform .2s}
+    .card:hover{border-color:var(--line);transform:translateY(-2px)}
+    .card .ic{font-size:1.5rem}
+    .card h3{font-size:1.05rem;margin:.35rem 0 .35rem}
+    .card p{font-size:.93rem;margin:0}
+
+    ol.steps{list-style:none;counter-reset:s;margin-top:1rem;display:grid;gap:.2rem}
+    ol.steps li{counter-increment:s;border-left:2px solid var(--line);padding:.1rem 0 1.1rem 1.5rem;position:relative;color:var(--muted)}
+    ol.steps li::before{content:counter(s);position:absolute;left:-.9rem;top:0;background:var(--a);color:var(--bg);width:1.65rem;height:1.65rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.8rem}
+    ol.steps h3{color:var(--ink);font-size:1.05rem;margin-bottom:.2rem}
+
+    table.matrix{width:100%;border-collapse:collapse;margin-top:1.2rem;font-size:.92rem}
+    table.matrix th,table.matrix td{padding:.75rem .8rem;text-align:left;border-bottom:1px solid var(--hair);vertical-align:top}
+    table.matrix th{font-family:'JetBrains Mono',monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--a)}
+    table.matrix td{color:var(--muted)}
+    table.matrix td:first-child{color:var(--ink);font-weight:600}
+    .ok-t{color:var(--ok);font-weight:700}
+    @media(max-width:700px){
+      table.matrix thead{display:none}
+      table.matrix,table.matrix tbody,table.matrix tr,table.matrix td{display:block;width:100%}
+      table.matrix tr{border:1px solid var(--hair);border-radius:14px;padding:.6rem .2rem;margin-bottom:.8rem;background:var(--panel2)}
+      table.matrix td{border:0;padding:.3rem .8rem}
+      table.matrix td[data-h]::before{content:attr(data-h);display:block;font-family:'JetBrains Mono',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--a)}
+    }
+
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:1.2rem}
+    @media(max-width:820px){.two{grid-template-columns:1fr}}
+    .callout{border:1px solid var(--line);border-radius:18px;padding:1.4rem 1.5rem;background:linear-gradient(135deg,var(--panel),transparent)}
+    .callout.alt{border-color:color-mix(in srgb,var(--b) 40%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--b) 8%,transparent),transparent)}
+    .callout h3{font-size:1.15rem;margin-bottom:.6rem}
+    .callout ul{margin:.4rem 0 0 1.1rem;color:var(--muted)}
+    .callout li{margin-bottom:.45rem}
+    .pill{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:.2rem .6rem;margin-right:.5rem;vertical-align:middle;background:var(--a);color:var(--bg)}
+    .callout.alt .pill{background:var(--b)}
+    .quote{font-size:1.1rem;font-weight:700;color:var(--ink);margin:.8rem 0 .2rem}
+
+    pre.code{font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.6;color:#d7e3f4;background:var(--code);border:1px solid var(--hair);border-radius:14px;padding:1rem 1.1rem;overflow-x:auto;margin-top:1rem;max-width:100%}
+    pre.code .c{color:#7d8ba1}
+    pre.code .k{color:#5eead4}
+    .drill-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-top:1.2rem}
+    @media(max-width:760px){.drill-steps{grid-template-columns:repeat(2,1fr)}}
+    .ds{border:1px solid var(--hair);border-radius:14px;padding:.9rem;background:var(--panel2)}
+    .ds .k{font-family:'JetBrains Mono',monospace;color:var(--a);font-size:.78rem}
+    .ds b{display:block;margin:.2rem 0}
+    .ds span{font-size:.88rem;color:var(--muted)}
+
+    footer{text-align:center;padding:3rem 0 2.5rem;color:var(--faint);border-top:1px solid var(--hair)}
+    .foot-links{display:flex;gap:1.3rem;flex-wrap:wrap;justify-content:center;margin:1rem 0;font-size:.86rem}
+    .foot-links a{color:var(--muted)}
+    footer .mono{font-size:.8rem}
+    .reveal{opacity:0;transform:translateY(14px);transition:opacity .7s,transform .7s}
+    .reveal.in{opacity:1;transform:none}
+    @media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.topo .watch{animation:none}html{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="/">sk<span>mesh</span></a>
+      <div class="nav-links">
+        <a href="#failover">Failover</a>
+        <a class="opt" href="#topology">Topology</a>
+        <a class="opt" href="#how">How</a>
+        <a class="opt" href="#prove">Prove it</a>
+        <a class="opt" href="#skmesh">skmesh</a>
+        <a href="/docs.html">Docs</a>
+        <a class="opt" href="https://github.com/smilinTux/skstacks" target="_blank" rel="noopener">Source</a>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark or light theme">◐</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap">
+      <div class="eyebrow">skmesh · skstacks service · HA estate links</div>
+      <h1>Your own mesh.<br><span class="grad">Your own control plane.</span></h1>
+      <div class="kicker">Two estates. Two bridges. <b>Zero dropped pings.</b></div>
+      <p class="lede">skmesh runs a self-hosted NetBird and WireGuard mesh where you own every key, route and policy. HA estate links joins two separate meshes with two self-healing WireGuard bridges behind one NetBird HA route. We pulled the live bridge out from under running traffic, in both directions, and counted every ping.</p>
+      <div class="stats">
+        <div class="stat"><div class="v">600/600</div><div class="l">pings delivered while the live link was withdrawn</div></div>
+        <div class="stat"><div class="v">0</div><div class="l">pings lost, in both directions</div></div>
+        <div class="stat"><div class="v b">2.6 s</div><div class="l">to heal a killed tunnel (was 56.8 s)</div></div>
+        <div class="stat"><div class="v b">2</div><div class="l">meshes, two owners, never merged</div></div>
+      </div>
+      <div class="cta">
+        <a class="btn solid" href="#failover">▶ Watch the failover</a>
+        <a class="btn" href="/docs.html?doc=ha-estate-links.md">Read the pattern</a>
+        <a class="btn alt" href="https://github.com/smilinTux/skstacks" target="_blank" rel="noopener">skstacks on GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="failover">
+      <h2><span class="n">01</span>Pull the live link. Count the pings.</h2>
+      <p class="lead">A probe sent 5 pings a second across the bridge for two minutes. About 30 s in, the route of the link carrying the traffic was withdrawn. About 50 s later it was restored. Every point below is a real reply from the measured run, replayed from the raw data. Hover or tap the chart to read any ping.</p>
+
+      <div class="chart-card reveal">
+        <div class="chart-head">
+          <div class="chart-title"><span class="dot" style="background:var(--a)"></span><span id="lbl0">Site A clients to site B</span></div>
+          <div class="counter" id="cnt0">delivered <b>0</b> / 600 · lost <b class="zero">0</b></div>
+        </div>
+        <div class="fo" id="fo0" role="img" aria-label="Round trip time over two minutes for site A clients reaching site B. 600 of 600 pings delivered, 0 lost, longest pause 0.36 seconds."></div>
+      </div>
+      <div class="chart-card reveal">
+        <div class="chart-head">
+          <div class="chart-title"><span class="dot" style="background:var(--b)"></span><span id="lbl1">Site B clients to site A</span></div>
+          <div class="counter" id="cnt1">delivered <b>0</b> / 600 · lost <b class="zero">0</b></div>
+        </div>
+        <div class="fo" id="fo1" role="img" aria-label="Round trip time over two minutes for site B clients reaching site A. 600 of 600 pings delivered, 0 lost, longest pause 1.0 second."></div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="replay" type="button">↻ Replay</button>
+        <button class="btn alt" id="skip" type="button">Skip to end</button>
+        <span class="clock" id="clock">t = 0.0 s</span>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--shade);border:1px solid var(--rose)"></i>primary link withdrawn, traffic on the twin</span>
+        <span><i style="background:var(--warn);height:3px"></i>SSH stream (one line every 0.2 s)</span>
+        <span>▲ reply above the 250 ms axis (real value shown)</span>
+      </div>
+      <div class="big-result reveal">
+        <div><div class="num ok">1200 / 1200</div><div class="cap">pings delivered across both failovers. <strong>0 lost.</strong> Longest pause 0.36 s one way, 1.0 s the other, and the replies held in that pause still arrived.</div></div>
+        <div><div class="num">no flap</div><div class="cap">on restore: clients stay on the twin, no second switch.</div></div>
+      </div>
+      <p style="margin-top:1.2rem"><strong>The honest part.</strong> One thing did not survive: an SSH session streaming a line every 0.2 s stopped at the switch, at t = 34.4 s, after 140 lines. That is by design. Both ends masquerade, so after a failover the far host sees a new source address and the old TCP connection cannot continue. Pings and every new connection went straight through the twin. <strong>New connections never notice; long sessions reconnect.</strong> Use <code>autossh</code> or <code>mosh</code> for shells and a retry for copies.</p>
+    </section>
+
+    <section id="heal">
+      <h2><span class="n">02</span>A dead tunnel heals in seconds, not a minute.</h2>
+      <p class="lead">NetBird sees gateways, not tunnels. A gateway whose WireGuard link has died still looks healthy to the mesh, so its clients keep sending into a black hole. So every gateway checks its own tunnel. We killed the tunnel on a live gateway and measured the gap at two heal intervals.</p>
+      <div class="heal reveal" id="healRows">
+        <div class="hrow">
+          <div class="top"><span><b>Heal every 60 s</b> (tunnel killed on a live gateway)</span><span class="t" style="color:var(--rose)" data-count="56.8">0.0 s</span></div>
+          <div class="bar"><div class="slow" data-w="100"></div></div>
+          <div class="lost">284 of 600 pings lost</div>
+        </div>
+        <div class="hrow">
+          <div class="top"><span><b>Heal every 10 s</b> (this pattern)</span><span class="t" style="color:var(--ok)" data-count="2.6">0.0 s</span></div>
+          <div class="bar"><div class="fast" data-w="4.58"></div></div>
+          <div class="lost">13 of 300 pings lost</div>
+        </div>
+      </div>
+      <p style="margin-top:1rem">The 10 second tick is not a guess: it cut the outage from <strong>56.8 s to 2.6 s</strong>, about 22 times shorter. If the interface is gone, the heal restarts it at once. If it is up but the newest handshake is older than 5 minutes (lapsed port mapping, lost NAT state, a new public IP), it renews the mapping first, then restarts, at most once per 10 minutes.</p>
+    </section>
+
+    <section id="topology">
+      <h2><span class="n">03</span>Two meshes. Two bridges. One HA route.</h2>
+      <p class="lead">Link A is <code>gw-a1</code> to <code>gw-b1</code>, link B is <code>gw-a2</code> to <code>gw-b2</code>: different hosts, different <code>/30</code>, different UDP port. Nothing is shared but the internet uplink. Pick a scenario to see what the clients do.</p>
+      <div class="topo-card reveal">
+        <div class="topo" id="topo"></div>
+        <div class="states" role="group" aria-label="Failure scenario">
+          <button type="button" data-s="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-s="withdraw">Withdraw link A</button>
+          <button type="button" data-s="kill">Kill tunnel A</button>
+          <button type="button" data-s="down">Both links down</button>
+        </div>
+        <div class="caption" id="topoCap" aria-live="polite"></div>
+      </div>
+      <p style="margin-top:1rem">Want every edge labelled? Open the <a href="diagrams/skmesh.architecture.html" target="_blank" rel="noopener">interactive topology diagram ↗</a> (pan, zoom, dark and light).</p>
+    </section>
+
+    <section id="how">
+      <h2><span class="n">04</span>How it works</h2>
+      <p class="lead">No VRRP, no floating IP, no BGP. Plain WireGuard, one NetBird feature used exactly as designed, and three small scripts.</p>
+      <ol class="steps reveal">
+        <li><h3>The links</h3>Each link is a point-to-point WireGuard interface, <code>wg-estate</code>, between one gateway on each side: link A on <code>192.0.2.0/30</code> and UDP 51830, link B on <code>192.0.2.4/30</code> and UDP 51831. The dialling side keeps <code>PersistentKeepalive = 25</code>; the listening side can renew a UPnP mapping from a timer. Both ends masquerade.</li>
+        <li><h3>The HA route</h3>Each mesh publishes the other site's network (or just the exact <code>/32</code>s it exposes) through <strong>both</strong> gateways: same network ID, same metric. NetBird treats that as a high-availability set. Each client picks one routing peer and moves to the other when its route or peer goes away. That is the whole failover mechanism.</li>
+        <li><h3>Deny by default, by name</h3>Each side decides exactly which of its hosts the other may reach. <code>estate-allow-sync</code> fills an <code>ESTATE-ALLOW</code> chain from a file of <strong>host names</strong>, resolved from <code>netbird status --json</code> every 2 minutes, because a re-enrolled host gets a new mesh address and a hand-kept IP list goes stale without a sound. If NetBird cannot be read, the chain is left as it is.</li>
+        <li><h3>Self-heal</h3><code>estate-link-heal</code> runs on every gateway every 10 seconds and restarts a dead tunnel at once, or renews the port mapping and restarts a stale one.</li>
+        <li><h3>Watch</h3><code>estate-link-watch</code> runs from cron, reads each link's newest handshake and sends one alert when a link goes down and one when it comes back, grouped per link, so a flapping link does not flood the room. The alert text carries nothing from the other side.</li>
+      </ol>
+    </section>
+
+    <section id="failures">
+      <h2><span class="n">05</span>The failure matrix</h2>
+      <p class="lead">Every way it breaks, who notices, and what the clients see.</p>
+      <table class="matrix reveal">
+        <thead><tr><th>What fails</th><th>Who notices</th><th>What clients see</th></tr></thead>
+        <tbody>
+          <tr><td>A gateway's route is withdrawn (maintenance, admin)</td><td data-h="Who notices">NetBird management</td><td data-h="What clients see"><span class="ok-t">Nothing.</span> Measured: 0 of 600 pings lost, longest pause 0.36 s to 1.0 s</td></tr>
+          <tr><td>A gateway host leaves the mesh (power, reboot, netbird stopped)</td><td data-h="Who notices">NetBird marks the peer disconnected</td><td data-h="What clients see">A short pause while clients switch to the twin</td></tr>
+          <tr><td>The tunnel dies on a live gateway</td><td data-h="Who notices"><code>estate-link-heal</code> (10 s)</td><td data-h="What clients see">Up to one heal tick of loss for clients on that gateway. Measured: 2.6 s</td></tr>
+          <tr><td>The WAN path or port mapping dies behind a live gateway</td><td data-h="Who notices"><code>estate-link-heal</code> after 5 min, <code>estate-link-watch</code> after 10 min</td><td data-h="What clients see">Clients on that gateway lose the path until the heal fixes it or an operator withdraws that route. Clients on the twin are unaffected</td></tr>
+          <tr><td>Both links down</td><td data-h="Who notices"><code>estate-link-watch</code> alerts for both</td><td data-h="What clients see">Nothing crosses. The estates stay isolated (fail closed)</td></tr>
+          <tr><td>A host on the allowlist is re-enrolled with a new mesh IP</td><td data-h="Who notices"><code>estate-allow-sync</code> (2 min)</td><td data-h="What clients see">At most 2 minutes without access to that one host</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="truth">
+      <h2><span class="n">06</span>What it is, and what it is not</h2>
+      <div class="two">
+        <div class="callout alt reveal">
+          <h3><span class="pill">not bonding</span>Failover, not double throughput</h3>
+          <ul>
+            <li>Each site usually has one internet uplink. Two tunnels over one uplink share its bandwidth.</li>
+            <li>NetBird HA is active/standby <strong>per client</strong>. A client uses one routing peer at a time.</li>
+            <li>Each gateway masquerades, so a flow is pinned to the path it started on, and <strong>established TCP is cut on a switch</strong>.</li>
+            <li>You can still <strong>spread load</strong>: give different client groups different preferred gateways with a lower metric, and each group fails over to the other's gateway.</li>
+          </ul>
+          <p class="quote">New connections never notice. Long sessions reconnect.</p>
+        </div>
+        <div class="callout reveal" id="security">
+          <h3><span class="pill">security</span>The model in one screen</h3>
+          <ul>
+            <li>The two meshes never trust each other's management server. Nothing is merged, no peer is shared.</li>
+            <li>Each side publishes only what it chooses: <code>/32</code>s on the dialling side, host names on the listening side.</li>
+            <li>Nothing can start a connection to a gateway from across the link: INPUT allows replies only.</li>
+            <li>Masquerade on both ends: neither mesh learns the other's addresses.</li>
+            <li>Every allowlist change is logged to the journal, with what was added and what was removed.</li>
+            <li>Alerts carry no data from the other estate.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="prove">
+      <h2><span class="n">07</span>Prove it on your own estate</h2>
+      <p class="lead">Do not take our chart for it. The drill is four steps and two minutes, and it is how the numbers above were made.</p>
+      <div class="drill-steps reveal">
+        <div class="ds"><div class="k">step 1</div><b>Find the live link</b><span>Compare <code>wg show</code> transfer counters on both gateways around a short ping burst.</span></div>
+        <div class="ds"><div class="k">step 2</div><b>Probe</b><span>600 pings at 5 per second, timestamped, with "no answer" lines.</span></div>
+        <div class="ds"><div class="k">step 3</div><b>Withdraw, restore</b><span>At about 30 s disable the live route through the NetBird API; at about 75 s enable it again.</span></div>
+        <div class="ds"><div class="k">step 4</div><b>Count</b><span>Packets received, and every "no answer" line. Zero is the pass mark.</span></div>
+      </div>
+<pre class="code"><span class="c"># 1. which link is live? compare transfer counters before and after a short ping burst</span>
+ssh gw-a1 sudo wg show wg-estate transfer; ssh gw-a2 sudo wg show wg-estate transfer
+
+<span class="c"># 2. probe: 600 pings at 5/s (2 minutes), with timestamps and "no answer" lines</span>
+<span class="k">ping</span> -D -O -i 0.2 -c 600 &lt;host on site-b&gt; &gt; drill.txt &amp;
+
+<span class="c"># 3. at ~30 s withdraw the live route; at ~75 s restore it (NetBird API, admin token)</span>
+API=https://&lt;site-a management&gt;/api; H="Authorization: Token $TOKEN"
+r=$(curl -s -H "$H" $API/routes/$ROUTE_ID)
+curl -s -X PUT -H "$H" -H 'Content-Type: application/json' $API/routes/$ROUTE_ID \
+  -d "$(echo "$r" | jq 'del(.id) | .enabled=false')"
+<span class="c"># ... later, the same with .enabled=true</span>
+
+<span class="c"># 4. count</span>
+wait; tail -2 drill.txt; grep -c 'no answer' drill.txt</pre>
+      <p style="margin-top:1rem">The second drill kills the tunnel on the live gateway (<code>sudo wg-quick down wg-estate</code>) and checks that the heal brings it back within one tick. Measured: 2.6 s of loss. To take a gateway out for maintenance, disable its route entry on both meshes first: clients move with zero loss.</p>
+      <div class="cta" style="justify-content:flex-start">
+        <a class="btn solid" href="/docs.html?doc=ha-estate-links.md">Full pattern and build steps</a>
+        <a class="btn" href="https://github.com/smilinTux/skstacks/blob/main/v1/ansible/optional/skmesh/docs/ha-estate-links.md" target="_blank" rel="noopener">Pattern doc on GitHub</a>
+        <a class="btn alt" href="https://github.com/smilinTux/skstacks/tree/main/v1/ansible/optional/skmesh/src/estate-link" target="_blank" rel="noopener">The scripts</a>
+      </div>
+    </section>
+
+    <section id="skmesh">
+      <h2><span class="n">08</span>skmesh: the mesh under it</h2>
+      <p class="lead">HA estate links is a pattern built on skmesh, the skstacks service for a self-hosted WireGuard mesh: NetBird management, signal, relay and dashboard, with Postgres, optional bundled coturn and Traefik in front. Each estate runs its own skmesh, with its own management server, its own users and its own policies.</p>
+      <div class="grid reveal">
+        <div class="card"><div class="ic">🏰</div><h3>Your own control plane</h3><p>No third-party coordination service. Peers, keys, routes and policies live in your Postgres.</p></div>
+        <div class="card"><div class="ic">🔑</div><h3>SSO or embedded IdP</h3><p>NetBird's embedded IdP by default, with nothing else to deploy, or your cluster's Authentik SSO, provisioned automatically and idempotently.</p></div>
+        <div class="card"><div class="ic">🛰️</div><h3>TURN and relay</h3><p>Peers behind strict NAT still connect, through bundled coturn or an external TURN server.</p></div>
+        <div class="card"><div class="ic">🛟</div><h3>Graceful 503</h3><p>While a backend is down, Traefik answers 503, so NetBird clients keep retrying instead of giving up.</p></div>
+        <div class="card"><div class="ic">🔔</div><h3>Approval alerts</h3><p>New peers waiting for approval are announced to your alerts room, so nobody joins in the dark.</p></div>
+        <div class="card"><div class="ic">🌉</div><h3>HA estate links</h3><p>Two meshes, two self-healing bridges, one HA route. Failover measured with zero lost pings, and the meshes are never merged.</p></div>
+      </div>
+      <div class="cta" style="justify-content:flex-start;margin-top:1.4rem">
+        <a class="btn" href="/docs.html">Read the docs</a>
+        <a class="btn alt" href="https://github.com/smilinTux/skstacks/tree/main/v1/ansible/optional/skmesh" target="_blank" rel="noopener">The skmesh role</a>
+      </div>
+    </section>
+
+    <section id="built-on">
+      <h2><span class="n">09</span>Built on</h2>
+      <div class="callout">
+        <h3><span class="pill">credit</span>Built on NetBird and WireGuard</h3>
+        <ul>
+          <li><a href="https://github.com/netbirdio/netbird" target="_blank" rel="noopener">NetBird</a> is the mesh: management, signal, relay and dashboard. Its client and most of its code are <a href="https://github.com/netbirdio/netbird/blob/main/LICENSE" target="_blank" rel="noopener">BSD-3-Clause</a>, and its management, signal and relay components are AGPL-3.0. The HA route that carries the failover is a NetBird feature, used as designed. skmesh runs the pinned upstream images.</li>
+          <li><a href="https://www.wireguard.com/" target="_blank" rel="noopener">WireGuard</a> carries the bridges. "WireGuard" is a registered trademark of Jason A. Donenfeld.</li>
+          <li>skmesh and the estate-link scripts are part of skstacks, AGPL-3.0. This site is MIT licensed.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="family">
+      <h2>Part of the ecosystem</h2>
+      <p><a href="https://skstacks.skworld.io" target="_blank" rel="noopener">SKStacks</a> is the framework skmesh deploys through, <a href="https://sknet.skworld.io" target="_blank" rel="noopener">sknet</a> shows the flows that cross the mesh, and <a href="https://sksec.skworld.io" target="_blank" rel="noopener">sksec</a> guards the edge it sits behind. All part of <a href="https://skworld.io" target="_blank" rel="noopener">SKWorld</a>, the sovereign AI ecosystem where you own the whole stack.</p>
+      <div class="cta" style="justify-content:flex-start">
+        <a class="btn alt" href="https://skworld.io" target="_blank" rel="noopener">🐧 Explore SKWorld</a>
+        <a class="btn alt" href="https://skstacks.skworld.io" target="_blank" rel="noopener">📦 Meet SKStacks</a>
+        <a class="btn alt" href="https://sknet.skworld.io" target="_blank" rel="noopener">📡 Meet sknet</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div style="font-weight:700;color:var(--ink)">Your own mesh. Your own control plane.</div>
+      <div class="foot-links">
+        <a href="https://skworld.io" target="_blank" rel="noopener">SKWorld</a>
+        <a href="https://skstacks.skworld.io" target="_blank" rel="noopener">SKStacks</a>
+        <a href="https://sknet.skworld.io" target="_blank" rel="noopener">sknet</a>
+        <a href="https://sksec.skworld.io" target="_blank" rel="noopener">sksec</a>
+        <a href="/docs.html">Docs</a>
+        <a href="https://github.com/smilinTux/skstacks" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <p class="mono">measured data: placeholder names, documentation address ranges · part of the SKWorld sovereign AI ecosystem 🐧 · built by <a href="https://github.com/smilinTux" target="_blank" rel="noopener">smilinTux</a> · <a href="https://github.com/smilinTux/skmesh-skworld-io/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></p>
+    </div>
+  </footer>
+
+<script>
+(function(){
+  "use strict";
+  var root=document.documentElement;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* theme */
+  try{var saved=localStorage.getItem('skmesh-theme');if(saved==='light'||saved==='dark')root.setAttribute('data-theme',saved);}catch(e){}
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}
+    var next=cur==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('skmesh-theme',next);}catch(e){}
+  });
+
+  /* reveal on scroll */
+  var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12}):null;
+  document.querySelectorAll('.reveal').forEach(function(el){if(io&&!reduce)io.observe(el);else el.classList.add('in');});
+
+  var NS='http://www.w3.org/2000/svg';
+  function el(tag,attrs,parent){var n=document.createElementNS(NS,tag);for(var k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n;}
+  function txt(parent,x,y,s,attrs){var t=el('text',Object.assign({x:x,y:y},attrs||{}),parent);t.textContent=s;return t;}
+
+  /* ================= failover chart (real data) ================= */
+  var DATA=null,T_MAX=125,YMAX=250,DUR=12000,tNow=0,playing=false,startAt=0,started=false;
+  var panels=[];
+  var COLORS=['var(--a)','var(--b)'];
+
+  function longestGap(pts){var g=0,at=0;for(var i=1;i<pts.length;i++){var d=pts[i][0]-pts[i-1][0];if(d>g){g=d;at=pts[i-1][0];}}return {gap:g,at:at};}
+
+  function buildPanel(i){
+    var run=DATA.failover[i],box=document.getElementById('fo'+i);
+    box.innerHTML='';
+    var W=Math.max(300,box.clientWidth),narrow=W<560,H=narrow?230:260;
+    var L=narrow?34:44,R=10,T=34,B=28;
+    var X=function(t){return L+(t/T_MAX)*(W-L-R);},Y=function(v){return T+(1-Math.min(v,YMAX)/YMAX)*(H-T-B);};
+    var svg=el('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H},box);
+    var ev=run.events,w0=ev[0][0],r0=ev[1][0];
+    el('rect',{x:X(w0),y:T,width:X(r0)-X(w0),height:H-T-B,fill:'var(--shade)'},svg);
+    for(var v=0;v<=YMAX;v+=50){el('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--grid)'},svg);txt(svg,L-6,Y(v)+4,v+(v===YMAX&&!narrow?' ms':''),{'text-anchor':'end'});}
+    var step=narrow?30:20;
+    for(var t=0;t<=120;t+=step){txt(svg,X(t),H-8,t+'s',{'text-anchor':'middle'});}
+    /* events */
+    var evg=[];
+    ev.forEach(function(e,k){
+      var g=el('g',{opacity:0},svg),col=k===0?'var(--rose)':'var(--ok)';
+      el('line',{x1:X(e[0]),x2:X(e[0]),y1:T-6,y2:H-B,stroke:col,'stroke-width':1.6,'stroke-dasharray':'4 3'},g);
+      var lab=(k===0?'withdrawn':'restored')+(narrow?'':' '+e[0].toFixed(1)+' s');
+      txt(g,X(e[0])+(k===0?4:-4),T-12,(k===0?'▼ ':'')+lab+(k===1?' ▲':''),{'class':'ev-label',fill:col,'text-anchor':k===0?'start':'end'});
+      evg.push({t:e[0],g:g});
+    });
+    /* line */
+    var clipId='clip'+i;
+    var defs=el('defs',{},svg),cp=el('clipPath',{id:clipId},defs),clipRect=el('rect',{x:0,y:0,width:L,height:H},cp);
+    var d='',pts=run.points;
+    for(var j=0;j<pts.length;j++){d+=(j?'L':'M')+X(pts[j][0]).toFixed(1)+','+Y(pts[j][1]).toFixed(1);}
+    var gl=el('g',{'clip-path':'url(#'+clipId+')'},svg);
+    el('path',{d:d,fill:'none',stroke:COLORS[i],'stroke-width':1.5,'stroke-linejoin':'round'},gl);
+    /* off-scale replies: one label per cluster, showing the true max */
+    var clusters=[];pts.forEach(function(p){if(p[1]>YMAX){var c=clusters[clusters.length-1];if(c&&p[0]-c.t1<1){c.t1=p[0];if(p[1]>c.max)c.max=p[1];c.n++;}else clusters.push({t0:p[0],t1:p[0],max:p[1],n:1});}});
+    clusters.forEach(function(c){el('path',{d:'M'+(X(c.t0)-4)+','+(T+1)+'l4,-6l4,6z',fill:COLORS[i]},gl);txt(gl,X(c.t0)+6,T+11,Math.round(c.max)+' ms'+(c.n>1?' (x'+c.n+')':''),{fill:'var(--ink)','font-size':'10px'});});
+    /* longest pause */
+    var lg=longestGap(pts),pg=el('g',{opacity:0},svg);
+    var px=X(lg.at),pw=Math.max(3,X(lg.at+lg.gap)-px),py=Y(165);
+    el('rect',{x:px,y:T,width:pw,height:H-T-B,fill:'var(--warn)',opacity:.35},pg);
+    var pl=(narrow?'pause ':'longest pause ')+lg.gap.toFixed(2).replace(/0$/,'')+' s';
+    var right=px+pw+130<W;
+    txt(pg,right?px+pw+6:px-6,py,'◀ '+pl,{fill:'var(--warn)','font-weight':700,'text-anchor':right?'start':'end'});
+    if(!right)pg.lastChild.textContent=pl+' ▶';
+    /* tcp stream (run 0 only) */
+    var tg=null;
+    if(run.tcp_stream_last_line_s){
+      var tEnd=run.tcp_stream_last_line_s,tStart=Math.max(pts[0][0],tEnd-run.tcp_stream_lines*0.2);
+      tg={t:tEnd,g:el('g',{},svg),start:tStart};
+      var yb=H-B-10;
+      tg.bar=el('line',{x1:X(tStart),x2:X(tStart),y1:yb,y2:yb,stroke:'var(--warn)','stroke-width':3,'stroke-linecap':'round'},tg.g);
+      tg.cut=el('g',{opacity:0},tg.g);
+      txt(tg.cut,X(tEnd),yb+4,'✕',{fill:'var(--rose)','text-anchor':'middle','font-size':'13px','font-weight':700});
+      txt(tg.cut,X(tEnd)+10,yb+4,narrow?'SSH cut':'SSH stream cut at the switch ('+run.tcp_stream_lines+' lines)',{fill:'var(--rose)','font-size':'10.5px'});
+      tg.X=X;tg.y=yb;
+    }
+    /* cursor + hover */
+    var cursor=el('line',{x1:L,x2:L,y1:T,y2:H-B,stroke:'var(--ink)',opacity:.35},svg);
+    var tip=el('g',{opacity:0},svg),tipBg=el('rect',{'class':'tip-bg',rx:6,height:22,width:130},tip),tipDot=el('circle',{r:4,fill:COLORS[i]},tip),tipT=txt(tip,0,0,'',{'class':'tip'});
+    function hover(ev){
+      var r=svg.getBoundingClientRect(),cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+      var t=(cx-L)/(W-L-R)*T_MAX;if(t<0||t>T_MAX){tip.setAttribute('opacity',0);return;}
+      t=Math.min(t,tNow);
+      var lo=0,hi=pts.length-1;while(lo<hi){var m=(lo+hi)>>1;if(pts[m][0]<t)lo=m+1;else hi=m;}
+      if(lo>0&&Math.abs(pts[lo-1][0]-t)<Math.abs(pts[lo][0]-t))lo--;
+      var p=pts[lo];if(p[0]>tNow+0.01){tip.setAttribute('opacity',0);return;}
+      var x=X(p[0]),y=Y(p[1]);tipDot.setAttribute('cx',x);tipDot.setAttribute('cy',y);
+      var s='t '+p[0].toFixed(2)+' s · '+p[1].toFixed(1)+' ms';tipT.textContent=s;
+      var tw=s.length*6.8+14,tx=Math.min(Math.max(L,x-tw/2),W-R-tw),ty=Math.max(T,y-34);
+      tipBg.setAttribute('x',tx);tipBg.setAttribute('y',ty);tipBg.setAttribute('width',tw);tipT.setAttribute('x',tx+7);tipT.setAttribute('y',ty+15);
+      tip.setAttribute('opacity',1);
+    }
+    svg.addEventListener('mousemove',hover);svg.addEventListener('touchstart',hover,{passive:true});svg.addEventListener('touchmove',hover,{passive:true});
+    svg.addEventListener('mouseleave',function(){tip.setAttribute('opacity',0);});
+    panels[i]={run:run,X:X,clipRect:clipRect,cursor:cursor,evg:evg,pg:pg,pauseT:lg.at,tg:tg,L:L,H:H,cnt:document.getElementById('cnt'+i)};
+    render(i);
+  }
+  function render(i){
+    var P=panels[i];if(!P)return;
+    var x=P.X(Math.min(tNow,T_MAX));
+    P.clipRect.setAttribute('width',x+6);
+    P.cursor.setAttribute('x1',x);P.cursor.setAttribute('x2',x);
+    P.cursor.setAttribute('opacity',tNow>0&&tNow<T_MAX?.35:0);
+    P.evg.forEach(function(e){e.g.setAttribute('opacity',tNow>=e.t?1:0);});
+    P.pg.setAttribute('opacity',tNow>=P.pauseT?1:0);
+    if(P.tg){var te=Math.min(tNow,P.tg.t);P.tg.bar.setAttribute('x2',P.tg.X(Math.max(te,P.tg.start)));P.tg.cut.setAttribute('opacity',tNow>=P.tg.t?1:0);}
+    var n=0,pts=P.run.points;while(n<pts.length&&pts[n][0]<=tNow)n++;
+    if(tNow>=T_MAX)n=P.run.received;
+    P.cnt.innerHTML='delivered <b>'+n+'</b> / '+P.run.sent+' · lost <b class="zero">0</b>';
+  }
+  function renderAll(){render(0);render(1);document.getElementById('clock').textContent='t = '+Math.min(tNow,T_MAX).toFixed(1)+' s';}
+  function frame(now){
+    if(!playing)return;
+    tNow=(now-startAt)/DUR*T_MAX;
+    if(tNow>=T_MAX){tNow=T_MAX;playing=false;}
+    renderAll();
+    if(playing)requestAnimationFrame(frame);
+  }
+  function play(){tNow=0;playing=true;startAt=performance.now();requestAnimationFrame(frame);}
+  function skip(){playing=false;tNow=T_MAX;renderAll();}
+  function buildAll(){buildPanel(0);buildPanel(1);renderAll();}
+
+  fetch('data/failover-demo.json').then(function(r){return r.json();}).then(function(d){
+    DATA=d;
+    tNow=reduce?T_MAX:0;
+    buildAll();
+    var card=document.getElementById('fo0');
+    if(reduce)return;
+    if('IntersectionObserver' in window){
+      var o=new IntersectionObserver(function(es){if(es[0].isIntersecting&&!started){started=true;play();o.disconnect();}},{threshold:.35});
+      o.observe(card);
+    }else{skip();}
+  }).catch(function(){
+    ['fo0','fo1'].forEach(function(id){document.getElementById(id).innerHTML='<p>Chart data could not be loaded. The raw run is in <a href="data/failover-demo.json">data/failover-demo.json</a>.</p>';});
+  });
+  document.getElementById('replay').addEventListener('click',function(){if(DATA){started=true;play();}});
+  document.getElementById('skip').addEventListener('click',function(){if(DATA){started=true;skip();}});
+  var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(DATA)buildAll();},150);});
+
+  /* ================= heal bars ================= */
+  var healDone=false;
+  function runHeal(){
+    if(healDone)return;healDone=true;
+    document.querySelectorAll('#healRows .bar > div').forEach(function(b){b.style.width=b.getAttribute('data-w')+'%';});
+    document.querySelectorAll('#healRows [data-count]').forEach(function(s){
+      var target=parseFloat(s.getAttribute('data-count'));
+      if(reduce){s.textContent=target.toFixed(1)+' s';return;}
+      var t0=performance.now();
+      (function tick(now){var k=Math.min(1,(now-t0)/1600);k=1-Math.pow(1-k,3);s.textContent=(target*k).toFixed(1)+' s';if(k<1)requestAnimationFrame(tick);})(t0);
+    });
+  }
+  if('IntersectionObserver' in window&&!reduce){var ho=new IntersectionObserver(function(es){if(es[0].isIntersecting){runHeal();ho.disconnect();}},{threshold:.4});ho.observe(document.getElementById('healRows'));}else runHeal();
+
+  /* ================= topology ================= */
+  var LAYOUT={
+    h:{W:960,H:440,nw:150,nh:50,
+      zones:[{x:16,y:16,w:388,h:364,label:'site-a mesh'},{x:556,y:16,w:388,h:364,label:'site-b mesh'}],
+      n:{mA:[210,62],cA:[96,210],a1:[310,130],a2:[310,290],b1:[650,130],b2:[650,290],hB:[856,210],mB:[750,62],w:[480,408]},
+      la:[480,118],lb:[480,278]},
+    v:{W:360,H:860,nw:144,nh:48,
+      zones:[{x:8,y:8,w:344,h:318,label:'site-a mesh'},{x:8,y:488,w:344,h:364,label:'site-b mesh'}],
+      n:{mA:[180,58],cA:[180,150],a1:[92,270],a2:[268,270],b1:[92,546],b2:[268,546],hB:[180,680],mB:[180,800],w:[180,408]},
+      la:[60,400],lb:[300,400]}
+  };
+  var NODES={mA:['site-a management','own control plane'],cA:['clients','HA route, one gateway'],a1:['gw-a1','heal every 10 s'],a2:['gw-a2','heal every 10 s'],
+    b1:['gw-b1','allowlist by name'],b2:['gw-b2','allowlist by name'],hB:['allowed hosts','listed by name'],mB:['site-b management','own control plane'],w:['estate-link-watch','cron, alert per change']};
+  var topo={state:'normal',views:[]};
+  function buildTopo(kind){
+    var Lo=LAYOUT[kind],svg=el('svg',{viewBox:'0 0 '+Lo.W+' '+Lo.H,'class':kind,role:'img','aria-label':'Two meshes joined by link A (gw-a1 to gw-b1) and link B (gw-a2 to gw-b2), with one HA route on each side and a watch on both links.'});
+    Lo.zones.forEach(function(z){el('rect',{'class':'zone',x:z.x,y:z.y,width:z.w,height:z.h,rx:18},svg);txt(svg,z.x+14,z.y+z.h-12,z.label,{'class':'zlabel'});});
+    var N=Lo.n,P=function(k){return N[k];};
+    var V={svg:svg,kind:kind};
+    function wire(pts,cls){var d='M'+pts.map(function(p){return p[0]+','+p[1];}).join('L');return el('path',{d:d,'class':'wire '+cls},svg);}
+    V.wA1=wire([P('cA'),P('a1')],'wa');V.wA2=wire([P('cA'),P('a2')],'wb standby');
+    V.linkA=wire([P('a1'),P('b1')],'wa');V.linkB=wire([P('a2'),P('b2')],'wb');
+    V.wB1=wire([P('b1'),P('hB')],'wa');V.wB2=wire([P('b2'),P('hB')],'wb');
+    el('path',{d:'M'+P('w')[0]+','+P('w')[1]+'L'+P('b1')[0]+','+P('b1')[1],'class':'watch'},svg);
+    el('path',{d:'M'+P('w')[0]+','+P('w')[1]+'L'+P('b2')[0]+','+P('b2')[1],'class':'watch'},svg);
+    V.mgmt=[el('path',{d:'M'+P('mA')[0]+','+P('mA')[1]+'L'+P('cA')[0]+','+P('cA')[1],stroke:'var(--hair)','stroke-width':1.2,fill:'none'},svg)];
+    txt(svg,Lo.la[0],Lo.la[1],'link A · udp 51830',{'class':'lbl',fill:'var(--a)','text-anchor':'middle'});
+    txt(svg,Lo.lb[0],Lo.lb[1],'link B · udp 51831',{'class':'lbl',fill:'var(--b)','text-anchor':'middle'});
+    if(kind==='h'){txt(svg,Lo.la[0],Lo.la[1]+30,'192.0.2.0/30',{'class':'sub','text-anchor':'middle'});txt(svg,Lo.lb[0],Lo.lb[1]+30,'192.0.2.4/30',{'class':'sub','text-anchor':'middle'});}
+    else{txt(svg,Lo.la[0],Lo.la[1]+14,'192.0.2.0/30',{'class':'sub','text-anchor':'middle'});txt(svg,Lo.lb[0],Lo.lb[1]+14,'192.0.2.4/30',{'class':'sub','text-anchor':'middle'});}
+    V.pk=el('g',{},svg);
+    V.badge=el('g',{opacity:0},svg);
+    Object.keys(N).forEach(function(k){
+      var c=N[k],g=el('g',{},svg),w=Lo.nw,h=Lo.nh;
+      var stroke=k==='a1'||k==='b1'?'var(--a)':k==='a2'||k==='b2'?'var(--b)':k==='w'?'var(--warn)':'var(--hair)';
+      el('rect',{'class':'box',x:c[0]-w/2,y:c[1]-h/2,width:w,height:h,rx:12,stroke:stroke},g);
+      txt(g,c[0],c[1]-3,NODES[k][0],{'text-anchor':'middle','font-size':'13.5px','font-weight':700});
+      txt(g,c[0],c[1]+13,NODES[k][1],{'class':'sub','text-anchor':'middle'});
+      V['n_'+k]=g;
+    });
+    /* route paths for packets */
+    function mk(a){var p=el('path',{d:'M'+a.map(function(k){return N[k][0]+','+N[k][1];}).join('L'),fill:'none',stroke:'none'},svg);return p;}
+    V.routeA=mk(['cA','a1','b1','hB']);V.routeB=mk(['cA','a2','b2','hB']);
+    var seg=function(a,b){return Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);};
+    V.cutA=seg('cA','a1');
+    V.dots=[];for(var i=0;i<14;i++){V.dots.push(el('circle',{r:i%2?3.2:4.2,'class':'pk',fill:i%2?'var(--b)':'var(--a)'},V.pk));}
+    V.badgeText=txt(V.badge,0,0,'',{'class':'lbl','text-anchor':'middle',fill:'var(--rose)','font-weight':700});
+    return V;
+  }
+  var CAP={
+    normal:'<b>Normal.</b> Clients reach site B through gw-a1 and link A. gw-a2 and link B wait warm. Each gateway checks its own tunnel every 10 s, and the watch reads both handshakes.',
+    withdraw:'<b>Link A route withdrawn.</b> NetBird pulls the route, clients move to gw-a2 and link B. Measured: <b>600 of 600 pings delivered, 0 lost</b>, longest pause 0.36 s to 1.0 s. On restore, no flap: clients stay on the twin.',
+    kill:'<b>Tunnel A killed on a live gateway.</b> NetBird still sees gw-a1 as healthy, so its clients send into a black hole until estate-link-heal restarts the tunnel. Measured with the 10 s tick: <b>2.6 s of loss</b> (56.8 s with a 60 s tick).',
+    down:'<b>Both links down.</b> Nothing crosses. The estates stay isolated (fail closed), and estate-link-watch sends one alert per link.'
+  };
+  var killAt=0;
+  function setState(s){
+    topo.state=s;killAt=performance.now();
+    document.querySelectorAll('.states button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===s?'true':'false');});
+    document.getElementById('topoCap').innerHTML=CAP[s];
+    applyState(false);
+  }
+  function applyState(healed){
+    var s=topo.state;
+    topo.views.forEach(function(V){
+      var cl=function(n,c,on){n.classList.toggle(c,!!on);};
+      var useB=s==='withdraw';
+      cl(V.wA1,'dim',useB||s==='down');cl(V.wA2,'standby',!useB);cl(V.wA2,'dim',s==='down');
+      cl(V.linkA,'dim',useB);cl(V.linkA,'dead',(s==='kill'&&!healed)||s==='down');
+      cl(V.linkB,'dead',s==='down');cl(V.linkB,'standby',!useB&&s!=='down');
+      cl(V.wB1,'dim',useB||s==='down');cl(V.wB2,'dim',!useB);
+      var bt='',bx=0,by=0,la=LAYOUT[V.kind].la,lb=LAYOUT[V.kind].lb,off=V.kind==='h'?-14:-14;
+      if(s==='withdraw'){bt='route withdrawn';bx=la[0];by=la[1]+off;}
+      if(s==='kill'){bt=healed?'healed':'tunnel dead, healing';bx=la[0];by=la[1]+off;}
+      if(s==='down'){bt='fail closed';bx=(la[0]+lb[0])/2;by=V.kind==='h'?(la[1]+lb[1])/2+6:la[1]-40;}
+      V.badgeText.textContent=bt;V.badgeText.setAttribute('x',bx);V.badgeText.setAttribute('y',by);
+      V.badgeText.setAttribute('fill',healed?'var(--ok)':'var(--rose)');
+      V.badge.setAttribute('opacity',bt?1:0);
+    });
+  }
+  var topoBox=document.getElementById('topo');
+  topo.views=[buildTopo('h'),buildTopo('v')];
+  topo.views.forEach(function(V){topoBox.appendChild(V.svg);});
+  document.querySelectorAll('.states button').forEach(function(b){b.addEventListener('click',function(){setState(b.getAttribute('data-s'));});});
+  setState('normal');
+  var lastHealed=null;
+  function topoFrame(now){
+    var s=topo.state,healed=s==='kill'&&now-killAt>2600;
+    if(s==='kill'&&healed!==lastHealed){applyState(healed);if(healed)document.getElementById('topoCap').innerHTML=CAP.kill.replace('<b>Tunnel A killed on a live gateway.</b>','<b>Tunnel A healed.</b> The heal restarted it within one tick.');}
+    lastHealed=s==='kill'?healed:null;
+    topo.views.forEach(function(V){
+      if(V.svg.getBoundingClientRect().width===0)return;
+      var path=s==='withdraw'?V.routeB:V.routeA,len=path.getTotalLength(),n=V.dots.length;
+      V.dots.forEach(function(d,i){
+        if(s==='down'){d.setAttribute('opacity',0);return;}
+        var reply=i%2===1,base=((now/1000*120)+(i*len/n))%len,pos=reply?len-base:base;
+        var vis=1;
+        if(s==='kill'&&!healed){ if(reply)vis=0; else if(pos>V.cutA){vis=0;} }
+        var p=path.getPointAtLength(pos);
+        d.setAttribute('cx',p.x);d.setAttribute('cy',p.y);d.setAttribute('opacity',vis);
+      });
+    });
+    if(!reduce)requestAnimationFrame(topoFrame);
+  }
+  if(!reduce)requestAnimationFrame(topoFrame);else topoFrame(performance.now());
+})();
+</script>
+</body>
+</html>
