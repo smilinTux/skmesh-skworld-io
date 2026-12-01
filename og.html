@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<title>skmesh og image</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Source for og.png (1200x630). Render: chrome --headless --window-size=1200,630 --screenshot=og.png og.html */
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1200px;height:630px;overflow:hidden;font-family:Inter,sans-serif;color:#e7eef8;
+    background:radial-gradient(50% 70% at 15% 20%,rgba(45,212,191,.22),transparent 70%),radial-gradient(50% 70% at 85% 30%,rgba(167,139,250,.22),transparent 70%),#060a12}
+  .pad{padding:56px 64px;height:100%;display:flex;flex-direction:column}
+  .eb{font-family:'JetBrains Mono',monospace;color:#2dd4bf;letter-spacing:.2em;font-size:20px;text-transform:uppercase}
+  h1{font-size:72px;font-weight:900;line-height:1.02;letter-spacing:-.02em;margin-top:18px}
+  h1 span{background:linear-gradient(90deg,#2dd4bf,#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{font-size:26px;color:rgba(231,238,248,.75);margin-top:14px}
+  .row{display:flex;gap:18px;margin-top:auto;align-items:flex-end}
+  .st{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:18px;padding:16px 22px}
+  .st b{display:block;font-family:'JetBrains Mono',monospace;font-size:40px;color:#2dd4bf;line-height:1.05}
+  .st b.v{color:#a78bfa}
+  .st i{font-style:normal;font-size:17px;color:rgba(231,238,248,.7)}
+  svg{position:absolute;left:64px;top:322px}
+  .site{font-family:'JetBrains Mono',monospace;font-size:20px;color:rgba(231,238,248,.6);margin-left:auto;padding-bottom:6px}
+</style>
+</head>
+<body>
+<div class="pad">
+  <div class="eb">skmesh · HA estate links</div>
+  <h1>Two estates. Two bridges.<br><span>Zero dropped pings.</span></h1>
+  <div class="sub">Your own NetBird and WireGuard mesh, your own control plane.</div>
+  <div class="row">
+    <div class="st"><b>600/600</b><i>delivered, live link pulled</i></div>
+    <div class="st"><b>0</b><i>pings lost</i></div>
+    <div class="st"><b class="v">2.6 s</b><i>tunnel heal (was 56.8 s)</i></div>
+    <div class="site">skmesh.skworld.io</div>
+  </div>
+</div>
+<svg id="spark" width="1072" height="130" viewBox="0 0 1072 130"></svg>
+<script>
+fetch('data/failover-demo.json').then(r=>r.json()).then(d=>{
+  const s=document.getElementById('spark'),run=d.failover[0],W=1072,H=130,X=t=>t/125*W,Y=v=>H-8-Math.min(v,110)/110*(H-34);
+  const [w,r]=[run.events[0][0],run.events[1][0]];
+  s.innerHTML=`<rect x="${X(w)}" y="0" width="${X(r)-X(w)}" height="${H}" fill="rgba(251,113,133,.12)"/>`+
+   `<line x1="${X(w)}" x2="${X(w)}" y1="0" y2="${H}" stroke="#fb7185" stroke-dasharray="4 3" stroke-width="2"/>`+
+   `<line x1="${X(r)}" x2="${X(r)}" y1="0" y2="${H}" stroke="#34d399" stroke-dasharray="4 3" stroke-width="2"/>`+
+   `<path d="${run.points.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="#2dd4bf" stroke-width="2"/>`+
+   `<text x="${X(w)+8}" y="16" fill="#fb7185" font-family="JetBrains Mono" font-size="15" font-weight="700">live link withdrawn</text>`+
+   `<text x="${X(r)+8}" y="16" fill="#34d399" font-family="JetBrains Mono" font-size="15" font-weight="700">restored</text>`;
+});
+</script>
+</body>
+</html>

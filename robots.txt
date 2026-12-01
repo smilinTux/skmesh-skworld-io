@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /og.html
+Sitemap: https://skmesh.skworld.io/sitemap.xml

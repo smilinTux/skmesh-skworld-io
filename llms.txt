@@ -1,0 +1,42 @@
+# skmesh
+
+> Your own mesh, your own control plane. Two estates, two bridges, zero dropped pings.
+
+skmesh is the skstacks service for a self-hosted WireGuard mesh: NetBird management, signal, relay and
+dashboard, with Postgres, optional bundled coturn and Traefik in front. Each estate runs its own skmesh
+with its own management server, users and policies. Users log in with NetBird's embedded IdP (default)
+or the cluster's Authentik SSO. While a backend is down, Traefik answers 503 so clients keep retrying,
+and new peers waiting for approval are announced to an alerts room.
+
+HA estate links is a pattern built on skmesh: two separate meshes joined by two independent WireGuard
+bridges (link A: gw-a1 to gw-b1, link B: gw-a2 to gw-b2) behind one NetBird HA route per direction,
+deny by default with an allowlist by host name, a self-heal check every 10 seconds on every gateway,
+and a watch that alerts once per link state change. It is failover, not bonding: a client uses one
+gateway at a time, and established TCP is cut on a switch while new connections go straight through.
+
+Measured 2026-12-01, probe at 5 pings/s:
+- Live link withdrawn, site A clients to site B: 600 of 600 pings delivered, 0 lost, longest pause 0.36 s
+- Live link withdrawn, site B clients to site A: 600 of 600 pings delivered, 0 lost, longest pause 1.0 s
+- Primary link restored: no flap, clients stay on the twin
+- Tunnel killed on a live gateway: 284 pings lost (56.8 s) with a 60 s heal, 13 lost (2.6 s) with 10 s
+
+Built on NetBird (BSD-3-Clause, with AGPL-3.0 management, signal and relay) and WireGuard. skstacks,
+and so skmesh, is AGPL-3.0; this site is MIT.
+
+## Links
+
+- [Live site](https://skmesh.skworld.io)
+- [Documentation](https://skmesh.skworld.io/docs.html)
+- [HA estate links pattern](https://skmesh.skworld.io/docs.html?doc=ha-estate-links.md)
+- [Topology diagram](https://skmesh.skworld.io/diagrams/skmesh.architecture.html)
+- [Measured drill data](https://skmesh.skworld.io/data/failover-demo.json)
+- [Source code](https://github.com/smilinTux/skstacks)
+- [NetBird](https://github.com/netbirdio/netbird)
+
+## About smilinTux
+
+skmesh is part of the **smilinTux sovereign AI ecosystem**, a suite of open-source tools built to give
+humans and AI agents infrastructure they can own and trust. No corporate clouds, no black-box SaaS
+middlemen.
+
+Other ecosystem projects: [SKWorld](https://skworld.io), [SKStacks](https://skstacks.skworld.io), [sknet](https://sknet.skworld.io), [sksec](https://sksec.skworld.io), [skhub](https://skhub.skworld.io), [skgateway](https://skgateway.skworld.io)
