@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "skmesh HA Estate Links",
+    "subtitle": "Two sovereign meshes, two self-healing WireGuard bridges, one NetBird HA route per direction",
+    "output": "skmesh.architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "mgmt_a", "type": "security", "label": "site-a Management", "sublabel": "own control plane", "pos": [40, 40], "size": [180, 64] },
+    { "id": "clients_a", "type": "frontend", "label": "site-a Clients", "sublabel": "HA route: one gateway at a time", "pos": [40, 230], "size": [180, 64] },
+    { "id": "gw_a1", "type": "backend", "label": "gw-a1", "sublabel": "heal every 10 s", "pos": [330, 140], "size": [160, 64], "tag": "link A" },
+    { "id": "gw_a2", "type": "backend", "label": "gw-a2", "sublabel": "heal every 10 s", "pos": [330, 330], "size": [160, 64], "tag": "link B" },
+    { "id": "gw_b1", "type": "security", "label": "gw-b1", "sublabel": "allowlist by name", "pos": [640, 140], "size": [160, 64], "tag": "link A" },
+    { "id": "gw_b2", "type": "security", "label": "gw-b2", "sublabel": "allowlist by name", "pos": [640, 330], "size": [160, 64], "tag": "link B" },
+    { "id": "hosts_b", "type": "database", "label": "Allowed Hosts", "sublabel": "listed by host name", "pos": [930, 230], "size": [170, 64] },
+    { "id": "mgmt_b", "type": "security", "label": "site-b Management", "sublabel": "own control plane", "pos": [930, 40], "size": [170, 64] },
+    { "id": "watch", "type": "external", "label": "estate-link-watch", "sublabel": "cron, one alert per change", "pos": [920, 440], "size": [190, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "site-a mesh", "wraps": ["mgmt_a", "clients_a", "gw_a1", "gw_a2"] },
+    { "kind": "region", "label": "site-b mesh", "wraps": ["mgmt_b", "gw_b1", "gw_b2", "hosts_b"] }
+  ],
+  "connections": [
+    { "id": "c-a1", "from": "clients_a", "to": "gw_a1", "label": "active", "variant": "emphasis" },
+    { "id": "c-a2", "from": "clients_a", "to": "gw_a2", "label": "standby", "variant": "dashed" },
+    { "id": "link-a", "from": "gw_a1", "to": "gw_b1", "label": "link A, udp 51830", "variant": "security" },
+    { "id": "link-b", "from": "gw_a2", "to": "gw_b2", "label": "link B, udp 51831", "variant": "security" },
+    { "id": "b1-hosts", "from": "gw_b1", "to": "hosts_b", "label": "ESTATE-ALLOW", "variant": "default" },
+    { "id": "b2-hosts", "from": "gw_b2", "to": "hosts_b", "label": "ESTATE-ALLOW", "variant": "default" },
+    { "id": "watch-b1", "from": "watch", "to": "gw_b1", "label": "handshake age", "variant": "dashed" },
+    { "id": "watch-b2", "from": "watch", "to": "gw_b2", "label": "handshake age", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Failover, measured", "items": ["Live link withdrawn: 600 of 600 pings delivered, 0 lost, both directions", "Killed tunnel healed in 2.6 s with the 10 s tick, versus 56.8 s at 60 s"] },
+    { "dot": "rose", "title": "Deny by default", "items": ["Each side exposes only the hosts it lists, by name", "Masquerade on both ends: neither mesh learns the other's addresses"] },
+    { "dot": "emerald", "title": "Failover, not bonding", "items": ["Each client uses one gateway at a time", "Established TCP is cut on a switch; new connections go straight through"] }
+  ]
+}
